@@ -1,0 +1,46 @@
+import { test, expect } from 'claude-code/testing'
+const pane={plugin:'pulso',component:'Pane',requestId:'pulso',surface:'desktop',props:{title:'Pulso',isFocused:false,bodyColumns:72,placement:'dock',scroll:{offset:0,bodyRows:54},view:{}}} as const
+
+test('el centro de agentes separa estado, modelo, duración y actividad sin perder el mapa',async ($,on)=>{
+  let tick=1000
+  on('clock.now',()=>({value:tick+=500}))
+  let n=0
+  on('agent.spawn',()=>({agentId:`a${++n}`,model:n===1?'claude-haiku-5-5':'claude-sonnet-5-5'}))
+  on('tool.call',()=>({result:{}}))
+  on('turn.complete',()=>({text:''}))
+  await $.agent.spawn({description:'Revisar estilos',subagentType:'Explore',prompt:'SECRETO'} as never)
+  await $.agent.spawn({description:'Buscar errores',subagentType:'general-purpose',prompt:'SECRETO'} as never)
+  await $.tool.call({tool:'Grep',pattern:'SECRETO',agentId:'a2'} as never)
+  await $.turn.complete({agentId:'a1',turnId:'t1',answer:'SECRETO',durationMs:5,isAborted:false,reason:'answer'} as never)
+  const ui=await $.ui.mount(pane)
+  expect(String((await ui.find({key:'island'}))?.props.label)).toContain('Delegando')
+  await ui.press({key:'agents'})
+  expect(await ui.find({key:'agent-center'})).toBeDefined()
+  expect(await ui.find({key:'interactive-map'})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/1 en curso · 2 registrados/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/^Finalizado · /})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/^En curso · /})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/haiku 5.5/})).toBeDefined()
+  await ui.press({key:'inspect-a2'})
+  expect(await ui.find({type:'Text',text:/Origen: Sesión principal/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/1 herramientas/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/Revisar estilos/})).toBeUndefined()
+  expect(await ui.find({type:'Text',text:/SECRETO/})).toBeUndefined()
+  await ui.press({key:'inspect-a2'})
+  expect(await ui.find({key:'agent-center'})).toBeDefined()
+  await ui.unmount()
+})
+
+test('un agente interrumpido no queda en curso',async ($,on)=>{
+  on('clock.now',()=>({value:5000}))
+  on('agent.spawn',()=>({agentId:'b1',model:'claude-haiku-5-5'}))
+  on('agent.report',(_,e)=>({text:e.text}))
+  await $.agent.spawn({description:'Tarea larga',subagentType:'Explore',prompt:'x'} as never)
+  await $.agent.report({agentId:'b1',subagentType:'Explore',status:'stopped',text:''} as never)
+  const ui=await $.ui.mount(pane)
+  await ui.press({key:'agents'})
+  expect(await ui.find({type:'Text',text:/0 en curso · 1 registrados/})).toBeDefined()
+  expect(await ui.find({type:'Text',text:/^Interrumpido/})).toBeDefined()
+  expect(String((await ui.find({key:'island'}))?.props.label)).not.toContain('Delegando')
+  await ui.unmount()
+})

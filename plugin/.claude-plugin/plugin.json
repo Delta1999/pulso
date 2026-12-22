@@ -1,0 +1,8 @@
+{
+  "name": "pulso",
+  "version": "2.3.0",
+  "description": "Pulso · Mapa interactivo, centro de agentes, diagnóstico de rendimiento y modos Compacto, Control e Inspector.",
+  "types": "./types/index.d.ts",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png"
+}

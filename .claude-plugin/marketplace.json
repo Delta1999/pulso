@@ -1,0 +1,14 @@
+{
+  "name": "pulso-local",
+  "owner": {
+    "name": "Pulso local"
+  },
+  "plugins": [
+    {
+      "name": "pulso",
+      "source": "./plugin",
+      "version": "2.3.0",
+      "description": "Mapa interactivo, centro de agentes, diagnóstico de rendimiento y modos Compacto, Control e Inspector."
+    }
+  ]
+}
